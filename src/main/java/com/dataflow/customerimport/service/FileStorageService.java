@@ -84,4 +84,19 @@ public class FileStorageService {
 			log.warn("Failed to clean up stored file.", e);
 		}
 	}
+	
+	public Path resolvePath(String storagePath) {
+
+		Path directory = getStorageDirectory();
+
+		Path resolvedPath = directory.resolve(storagePath).normalize();
+
+		if (!resolvedPath.startsWith(directory)) {
+
+			throw new IllegalArgumentException("Invalid storage path.");
+		}
+
+		return resolvedPath;
+	}
+	
 }

@@ -26,6 +26,8 @@ public class ImportJobService {
 	private final ImportJobRepository importJobRepository;
 
 	private final ImportJobMapper importJobMapper;
+	
+	private final ImportJobLauncherService jobLauncherService;
 
 	public ImportUploadResponse upload(MultipartFile file) {
 
@@ -45,12 +47,14 @@ public class ImportJobService {
 
 		} catch (RuntimeException e) {
 
-			fileStorageService.delete(jobUuid);
+			log.error("Import job registration failed. Source file retained. Job UUID: {}", jobUuid);
 
 			throw e;
 		}
 
 		log.info("Import job created. Job UUID: {}", jobUuid);
+		
+		jobLauncherService.launch(savedJob.getId(), savedJob.getStoragePath());
 
 		return importJobMapper.toUploadResponse(savedJob);
 	}

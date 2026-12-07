@@ -1,11 +1,15 @@
 package com.dataflow.customerimport.validation;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.Locale;
 
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.dataflow.customerimport.batch.reader.CsvReader;
 import com.dataflow.customerimport.config.FileStorageProperties;
+import com.dataflow.customerimport.exception.FileStorageException;
 import com.dataflow.customerimport.exception.InvalidFileException;
 
 import lombok.RequiredArgsConstructor;
@@ -45,6 +49,12 @@ public class FileValidator {
 		if (fileName.length() <= 4 || !fileName.toLowerCase(Locale.ROOT).endsWith(".csv")) {
 
 			throw new InvalidFileException("Only CSV files are supported.");
+		}
+
+		try (InputStream input = file.getInputStream()) {
+			CsvReader.validateHeader(input);
+		} catch (IOException ex) {
+			throw new FileStorageException("Could not read the uploaded file.", ex);
 		}
 
 		return fileName;

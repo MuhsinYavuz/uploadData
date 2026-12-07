@@ -1,7 +1,10 @@
 package com.dataflow.customerimport.batch.reader;
 
 import java.io.BufferedReader;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -17,6 +20,7 @@ import com.dataflow.customerimport.exception.InvalidFileException;
 
 public class CsvReader implements AutoCloseable {
 
+	private static final int HEADER_SCAN_BYTES = 4096;
 	private static final List<String> EXPECTED_HEADERS = List.of("Customer ID", "First Name", "Last Name",
 			"National ID", "Email", "Phone", "Birth Date", "Created Date");
 
@@ -28,7 +32,29 @@ public class CsvReader implements AutoCloseable {
 
 	public CsvReader(Path filePath) throws IOException {
 
-		BufferedReader reader = Files.newBufferedReader(filePath, StandardCharsets.UTF_8);
+		this(Files.newBufferedReader(filePath, StandardCharsets.UTF_8));
+	}
+
+	public static void validateHeader(InputStream input) throws IOException {
+		byte[] prefix = input.readNBytes(HEADER_SCAN_BYTES);
+		int end = 0;
+		while (end < prefix.length && prefix[end] != '\r' && prefix[end] != '\n') {
+			end++;
+		}
+		String message = "CSV başlıkları geçersiz. İlk satır virgülle ayrılmış şu alanları içermeli: "
+				+ String.join(", ", EXPECTED_HEADERS);
+		if (end == HEADER_SCAN_BYTES) {
+			throw new InvalidFileException(message);
+		}
+		try (CsvReader ignored = new CsvReader(new BufferedReader(new InputStreamReader(
+				new ByteArrayInputStream(prefix, 0, end), StandardCharsets.UTF_8.newDecoder())))) {
+			// The constructor parses and validates the header.
+		} catch (IOException | IllegalArgumentException | InvalidFileException ex) {
+			throw new InvalidFileException(message, ex);
+		}
+	}
+
+	private CsvReader(BufferedReader reader) throws IOException {
 
 		CSVParser openedParser = null;
 
@@ -84,7 +110,9 @@ public class CsvReader implements AutoCloseable {
 
 		if (record.size() != EXPECTED_HEADERS.size()) {
 
-			throw new InvalidFileException("Invalid column count at row " + rowNumber);
+			return new CustomerCsvRow(rowNumber, record.size() > 0 ? record.get(0) : null, null, null, null, null, null,
+					null, null, "Invalid column count. Expected 8, found " + record.size());
+			
 		}
 
 		return new CustomerCsvRow(rowNumber, record.get(0), record.get(1), record.get(2), record.get(3), record.get(4),
