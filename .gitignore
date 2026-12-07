@@ -45,6 +45,10 @@ application-local.yml
 uploads/
 temp/
 
+### Kişisel eğitim ve mülakat hazırlığı ###
+/docs/Dataflow-Teknik-Egitim-ve-Mulakat-Rehberi.pdf
+/docs/Dataflow-Teknik-Egitim-ve-Mulakat-Rehberi.md
+
 ### Logs ###
 logs/
 *.log
